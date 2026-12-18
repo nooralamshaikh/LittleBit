@@ -25,3 +25,5 @@ ckpts/
 scripts/
 .cache/
 meta-llama/
+
+.venv/

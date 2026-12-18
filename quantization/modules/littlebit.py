@@ -152,6 +152,8 @@ class LittleBitLinear(nn.Module):
         Vq = self.quantize(V.to(x.dtype))
         Uq = self.quantize(U.to(x.dtype))
         v1u2 = v1 * u2
+        if x.dtype == torch.bfloat16 and v2.dtype == torch.float32:
+            v2, v1u2, u1 = v2.to(x.dtype), v1u2.to(x.dtype), u1.to(x.dtype)
 
         # fp16 autocast runs the matmuls in fp16 even when x is fp32 (e.g. fp16 training with fp32 weights).
         dev = x.device.type

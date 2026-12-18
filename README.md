@@ -43,7 +43,49 @@ LittleBit supports these model families:
 
 ---
 
-## Install dependencies
+## Apple Silicon quick start
+
+Use [mac.py](mac.py) for a single-device training demo on an M1 MacBook Air.
+It defaults to PyTorch MPS and requires no CUDA, DeepSpeed, account or dataset download.
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-mac.txt
+python mac.py --output outputs/sky
+python mac.py --load outputs/sky --prompt "The grass is"
+```
+
+The demo trains a two-layer Llama from scratch with a byte tokenizer on three repeated
+sentences. It then packs the binary factors, reloads the checkpoint and generates text.
+This checks that the model can memorize the training data. The loss is training loss.
+Choose a fresh output directory for each run.
+
+See the [LittleBit-2 distillation experiment](examples/README.md#littlebit-2-distillation) for a 500-step MPS recipe with a frozen teacher.
+
+### Train on your text
+
+```bash
+python mac.py --text notes.txt --steps 300 --output outputs/notes
+python mac.py --model HuggingFaceTB/SmolLM2-135M --text notes.txt --batch 1 --length 64 --steps 50 --output outputs/student
+```
+
+Use a small UTF-8 file with more than `--length` tokens. The trainer samples random
+contiguous windows in memory. With `--model`, supply a small dense Llama checkpoint
+with safetensors and a tokenizer, locally or on Hugging Face. This path freezes the
+original parameters, including embeddings and the output head, and trains only the new
+LittleBit factors and scales. The Hub example downloads weights on first use.
+Start small on 8 GB. Multi-billion-parameter training is outside the scope of this demo.
+
+- MPS runs FP32 forward, backward, AdamW and generation. CPU handles SVD, optional
+  LittleBit-2 initialization (`--itq`) and bit packing. Pass `--device cpu` for diagnostics.
+- `--bits 0.8` is a target for linear projections. Rank rounding, padding, FP32 scales,
+  embeddings and the output head affect actual file size. Training uses floating-point
+  latents. Packed exports are for inference and cannot resume optimizer state.
+- This uses next-token cross-entropy without a teacher or distributed training.
+  Run `python -m unittest discover -s tests -p test_mac.py` for offline checks.
+
+## Install dependencies for CUDA
 
 Create a Python 3.12 environment. Install the CUDA toolkit, then install PyTorch before the remaining packages in `requirements.txt`.
 
